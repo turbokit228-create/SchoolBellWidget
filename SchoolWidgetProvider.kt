@@ -46,7 +46,7 @@ class SchoolWidgetProvider : AppWidgetProvider() {
             }
         }
 
-        private fun updateWidget(
+        fun updateWidget(
             context: Context,
             manager: AppWidgetManager,
             id: Int
