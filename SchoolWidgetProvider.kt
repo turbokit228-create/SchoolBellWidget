@@ -19,6 +19,19 @@ class SchoolWidgetProvider : AppWidgetProvider() {
         private const val ACTION_TICK =
             "com.schoolbell.widget.UPDATE_TIMER"
 
+        private fun toMinutes(value: String): Int {
+            return try {
+                val parts = value.split(":")
+                if (parts.size != 2) return -1
+                val h = parts[0].toInt()
+                val m = parts[1].toInt()
+                if (h !in 0..23 || m !in 0..59) -1
+                else h * 60 + m
+            } catch (e: Exception) {
+                -1
+            }
+        }
+
         fun updateAll(context: Context) {
             val manager = AppWidgetManager.getInstance(context)
             val component = ComponentName(
@@ -28,11 +41,9 @@ class SchoolWidgetProvider : AppWidgetProvider() {
 
             val ids = manager.getAppWidgetIds(component)
 
-            for (id in ids) {
+            ids.forEach { id ->
                 updateWidget(context, manager, id)
             }
-
-            scheduleUpdates(context)
         }
 
         private fun updateWidget(
@@ -59,8 +70,7 @@ class SchoolWidgetProvider : AppWidgetProvider() {
             }
 
             val calendar = Calendar.getInstance()
-            val day = calendar.get(Calendar.DAY_OF_WEEK) - 2
-            val today = if (day < 0) 6 else day
+            val today = (calendar.get(Calendar.DAY_OF_WEEK) + 5) % 7
 
             val current =
                 calendar.get(Calendar.HOUR_OF_DAY) * 60 +
@@ -104,10 +114,7 @@ class SchoolWidgetProvider : AppWidgetProvider() {
             if (active != null) {
                 title = active.optString("name")
                 status = "ИДЁТ УРОК"
-
-                target = toMinutes(
-                    active.optString("end")
-                )
+                target = toMinutes(active.optString("end"))
 
                 nextText = next?.let {
                     "Следующий: ${it.optString("name")} · ${it.optString("start")}"
@@ -120,29 +127,15 @@ class SchoolWidgetProvider : AppWidgetProvider() {
 
                 status = "СЛЕДУЮЩИЙ УРОК"
                 target = toMinutes(next.optString("start"))
-
-                nextText =
-                    "Следующий: ${next.optString("name")}"
+                nextText = "Следующий: ${next.optString("name")}"
 
             } else if (list.isNotEmpty()) {
                 title = "Уроки окончены"
-                status = "ШКОЛЬНЫЙ ДЕНЬ"
             }
 
-            views.setTextViewText(
-                R.id.widget_status,
-                status
-            )
-
-            views.setTextViewText(
-                R.id.widget_subject,
-                title
-            )
-
-            views.setTextViewText(
-                R.id.widget_next,
-                nextText
-            )
+            views.setTextViewText(R.id.widget_status, status)
+            views.setTextViewText(R.id.widget_subject, title)
+            views.setTextViewText(R.id.widget_next, nextText)
 
             if (target != null) {
                 val remaining = (
@@ -153,16 +146,12 @@ class SchoolWidgetProvider : AppWidgetProvider() {
                 val minutes = (remaining % 3600) / 60
                 val seconds = remaining % 60
 
-                val timer = String.format(
-                    "%02d:%02d:%02d",
-                    hours,
-                    minutes,
-                    seconds
-                )
-
                 views.setTextViewText(
                     R.id.widget_timer,
-                    timer
+                    String.format(
+                        "%02d:%02d:%02d",
+                        hours, minutes, seconds
+                    )
                 )
             } else {
                 views.setTextViewText(
@@ -187,21 +176,6 @@ class SchoolWidgetProvider : AppWidgetProvider() {
             )
 
             manager.updateAppWidget(id, views)
-        }
-
-        private fun toMinutes(value: String): Int {
-            return try {
-                val parts = value.split(":")
-                if (parts.size != 2) return -1
-
-                val h = parts[0].toInt()
-                val m = parts[1].toInt()
-
-                if (h !in 0..23 || m !in 0..59) -1
-                else h * 60 + m
-            } catch (e: Exception) {
-                -1
-            }
         }
 
         fun scheduleUpdates(context: Context) {
@@ -234,8 +208,8 @@ class SchoolWidgetProvider : AppWidgetProvider() {
         manager: AppWidgetManager,
         ids: IntArray
     ) {
-        for (id in ids) {
-            updateWidget(context, manager, id)
+        ids.forEach {
+            updateWidget(context, manager, it)
         }
         scheduleUpdates(context)
     }
